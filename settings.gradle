@@ -1,0 +1,4 @@
+rootProject.name = 'jfugue'
+
+include 'jfugue-core'
+include 'jfugue-desktop'
