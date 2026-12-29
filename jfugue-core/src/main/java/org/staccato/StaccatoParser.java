@@ -120,7 +120,21 @@ public class StaccatoParser extends Parser {
         return StaccatoUtil.split(preprocess(s), ' ');
     }
 	
+	/**
+	 * Parses music. What it sets with :DEFAULT(...) is valid for this music only; use
+	 * {@link DefaultNoteSettingsManager} to change the settings of all music.
+	 */
 	public void parse(String s) {
+		DefaultNoteSettingsManager settings = DefaultNoteSettingsManager.getInstance();
+		DefaultNoteSettingsManager before = settings.copy();
+		try {
+			parseTokens(s);
+		} finally {
+			settings.restore(before);
+		}
+	}
+
+	private void parseTokens(String s) {
 		fireBeforeParsingStarts();
 
 		for (String substring : preprocessAndSplit(s)) {

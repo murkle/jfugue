@@ -19,6 +19,7 @@
 
 package org.staccato;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -38,9 +39,8 @@ public class MicrotonePreprocessorTest {
 
     @Test
     public void testMicrotoneAdjustment() {
-    	System.out.println(MicrotonePreprocessor.convertFrequencyToStaccato(155.56, "s"));
-    	assertTrue(MicrotonePreprocessor.convertFrequencyToStaccato(440.0, "s").equals("57s"));
-    	assertTrue(MicrotonePreprocessor.convertFrequencyToStaccato(155.56, "q").equals("39q"));
+    	assertTrue(MicrotonePreprocessor.convertFrequencyToStaccato(440.0, "s").equals("69s"));
+    	assertTrue(MicrotonePreprocessor.convertFrequencyToStaccato(155.56, "q").equals("51q"));
     }
     
     @Test
@@ -50,53 +50,74 @@ public class MicrotonePreprocessorTest {
 
     @Test
     public void testNoGivenDuration() {
-        assertTrue(preprocessor.preprocess("a m512.3 e", context).equals("a :PitchWheel(13384) 59/0.25 :PitchWheel(8192) e"));
+        assertTrue(preprocessor.preprocess("a m512.3 e", context).equals("a :PitchWheel(6692) 72/0.25 :PitchWheel(8192) e"));
     }
     
     @Test
     public void testGivenLetterDuration() {
-        assertTrue(preprocessor.preprocess("a m512.3h e", context).equals("a :PitchWheel(13384) 59h :PitchWheel(8192) e"));
+        assertTrue(preprocessor.preprocess("a m512.3h e", context).equals("a :PitchWheel(6692) 72h :PitchWheel(8192) e"));
     }
 
     @Test
     public void testGivenNumericDuration() {
-        assertTrue(preprocessor.preprocess("a m512.3/0.5 e", context).equals("a :PitchWheel(13384) 59/0.5 :PitchWheel(8192) e"));
+        assertTrue(preprocessor.preprocess("a m512.3/0.5 e", context).equals("a :PitchWheel(6692) 72/0.5 :PitchWheel(8192) e"));
     }
 
     @Test
     public void testNoDecimalInFrequency() {
-        assertTrue(preprocessor.preprocess("a m500 e", context).equals("a :PitchWheel(9937) 59/0.25 :PitchWheel(8192) e"));
+        assertTrue(preprocessor.preprocess("a m500 e", context).equals("a :PitchWheel(9065) 71/0.25 :PitchWheel(8192) e"));
     }
 
     @Test
     public void testMicrotoneParsedWhenFirst() {
-    	System.out.println(preprocessor.preprocess("m500 e", context));
-        assertTrue(preprocessor.preprocess("m500 e", context).equals(":PitchWheel(9937) 59/0.25 :PitchWheel(8192) e"));
+        assertTrue(preprocessor.preprocess("m500 e", context).equals(":PitchWheel(9065) 71/0.25 :PitchWheel(8192) e"));
     }
 
     @Test
     public void testMicrotoneParsedWhenLast() {
-        assertTrue(preprocessor.preprocess("a m500", context).equals("a :PitchWheel(9937) 59/0.25 :PitchWheel(8192)"));
+        assertTrue(preprocessor.preprocess("a m500", context).equals("a :PitchWheel(9065) 71/0.25 :PitchWheel(8192)"));
     }
 
     @Test
     public void testMicrotoneParsedByItself() {
-        assertTrue(preprocessor.preprocess("m500", context).equals(":PitchWheel(9937) 59/0.25 :PitchWheel(8192)"));
+        assertTrue(preprocessor.preprocess("m500", context).equals(":PitchWheel(9065) 71/0.25 :PitchWheel(8192)"));
     }
 
     @Test
     public void testTwoMicrotonesParse() {
-        assertTrue(preprocessor.preprocess("a m512.3 e m500 a", context).equals("a :PitchWheel(13384) 59/0.25 :PitchWheel(8192) e :PitchWheel(9937) 59/0.25 :PitchWheel(8192) a"));
+        assertTrue(preprocessor.preprocess("a m512.3 e m500 a", context).equals("a :PitchWheel(6692) 72/0.25 :PitchWheel(8192) e :PitchWheel(9065) 71/0.25 :PitchWheel(8192) a"));
     }
 
     @Test
     public void testCarnaticValues() {
-    	assertTrue(preprocessor.preprocess("m261.6256q m290.6951q", context).equals(":PitchWheel(8192) 48q :PitchWheel(8192) :PitchWheel(14942) 49q :PitchWheel(8192)"));
+    	assertTrue(preprocessor.preprocess("m261.6256q m290.6951q", context).equals("60q :PitchWheel(7471) 62q :PitchWheel(8192)"));
     }
 
     @Test (expected = IllegalStateException.class)
     public void testBadDefinition() {
         fail(preprocessor.preprocess("a ma e", context));
+    }
+
+    @Test
+    public void testNotesOfTheScaleNeedNoPitchWheel() {
+        assertEquals("69q", preprocessor.preprocess("m440q", context));
+        assertEquals("57q", preprocessor.preprocess("m220q", context));
+        assertEquals("127q", preprocessor.preprocess("m12543.85q", context));
+    }
+
+    @Test
+    public void testNoteAndPitchWheelGiveTheFrequency() {
+        for (double frequency = 20; frequency < 12000; frequency *= 1.0123) {
+            String staccato = MicrotonePreprocessor.convertFrequencyToStaccato(frequency, "q");
+            int wheel = 8192;
+            if (staccato.startsWith(":PitchWheel(")) {
+                wheel = Integer.parseInt(staccato.substring(12, staccato.indexOf(')')));
+                staccato = staccato.split(" ")[1];
+            }
+            int note = Integer.parseInt(staccato.substring(0, staccato.length() - 1));
+            double semitones = note + 2.0 * (wheel - 8192) / 8192; // the usual range of the pitch wheel
+            assertEquals(frequency, 440 * Math.pow(2, (semitones - 69) / 12), frequency * 1.5e-4);
+        }
     }
 
 }

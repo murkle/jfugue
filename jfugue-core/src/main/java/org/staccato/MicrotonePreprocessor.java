@@ -132,43 +132,29 @@ public class MicrotonePreprocessor implements Preprocessor
 	
     /**
      * Converts the given frequency to a music string that involves
-     * the Pitch Wheel and notes to create the frequency
-     * @param freq the frequency
+     * the Pitch Wheel and notes to create the frequency. The nearest note is bent up or down;
+     * a synthesizer's pitch wheel reaches two semitones each way unless it is told otherwise.
+     * @param frequency the frequency in hertz
+     * @param qualifier duration and velocities of the note
      * @return a MusicString that represents the frequency
      */
     public static String convertFrequencyToStaccato(double frequency, String qualifier)
     {
-        double totalCents = 1200.0 * Math.log(frequency / 16.3515978312876) / Math.log(2);
-        int octave = (int)(totalCents / 1200.0);
-        double semitoneCents = totalCents - (octave * 1200.0);
-        int semitone = (int)(semitoneCents / 100.0);
-        double microtonalAdjustment = semitoneCents - (semitone * 100.0);
-        int pitches = (int)(8192 + (microtonalAdjustment * 8192.0 / 100.0));
-        
-        // If we're close enough to the next note, just use the next note. 
-        if (pitches >= 16380) {
-        	pitches = 0;
-        	semitone += 1;
-        	if (semitone == 12) {
-        		octave += 1;
-        		semitone = 0;
-        	}
-        }
+        double exactNote = A4_NOTE + 12.0 * Math.log(frequency / A4_FREQUENCY) / Math.log(2);
+        int note = (int)Math.max(0, Math.min(127, Math.round(exactNote)));
+        long bend = Math.round((exactNote - note) * PITCH_WHEEL_STEPS_PER_SEMITONE);
+        int pitchWheel = (int)Math.max(0, Math.min(16383, PITCH_WHEEL_CENTER + bend));
 
-        int note = (octave*12)+semitone; // This gives a MIDI value, 0 - 128
-        if (note > 127) note = 127;
-
-        StringBuilder buddy = new StringBuilder();
-        if (pitches > 0) {
-	        buddy.append(":PitchWheel(");
-	        buddy.append((int)pitches);
-	        buddy.append(") ");
+        String staccato = note + qualifier;
+        if (Math.abs(pitchWheel - PITCH_WHEEL_CENTER) < INAUDIBLE_STEPS) {
+            return staccato;
         }
-        buddy.append((int)note);
-        buddy.append(qualifier);
-        if (pitches > 0) {
-            buddy.append(" :PitchWheel(8192)"); // Reset the pitch wheel.  8192 = original pitch wheel position
-        }
-        return buddy.toString();
+        return ":PitchWheel(" + pitchWheel + ") " + staccato + " :PitchWheel(" + PITCH_WHEEL_CENTER + ")";
     }
+
+    private static final int A4_NOTE = 69;
+    private static final double A4_FREQUENCY = 440.0;
+    private static final int PITCH_WHEEL_CENTER = 8192;
+    private static final int PITCH_WHEEL_STEPS_PER_SEMITONE = 4096;
+    private static final int INAUDIBLE_STEPS = 8; // a fifth of a cent
 }
