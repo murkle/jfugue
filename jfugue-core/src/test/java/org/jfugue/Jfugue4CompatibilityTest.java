@@ -197,4 +197,10 @@ public class Jfugue4CompatibilityTest {
 		// Quarter (120 ticks) + Half (240 ticks) = 360 ticks
 		assertEquals(360L, lastNoteOff);
 	}
+
+	@Test
+	public void testMusicOnSeveralLines() {
+		assertEquals(GoldenFormat.render("V0 C5q D5q V1 E4h"),
+				GoldenFormat.render("V0 C5q\n\tD5q\r\nV1 E4h\n"));
+	}
 }

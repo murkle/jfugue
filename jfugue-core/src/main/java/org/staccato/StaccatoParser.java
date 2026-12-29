@@ -108,6 +108,8 @@ public class StaccatoParser extends Parser {
 	}
 	
 	public String preprocess(String s) {
+		// Music may be written on several lines
+		s = s.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ');
 		for (Preprocessor pre : preprocessors) {
 			s = pre.preprocess(s, context);
 		}
