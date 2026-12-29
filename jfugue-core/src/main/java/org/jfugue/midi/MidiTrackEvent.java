@@ -120,11 +120,19 @@ public final class MidiTrackEvent {
             return new byte[] { (byte) status };
         }
         if (isMeta()) {
-            byte[] out = new byte[3 + data.length];
+            // The length is written in groups of 7 bits, the highest first; all but the last have the top bit set
+            int lengthBytes = 1;
+            for (int rest = data.length >> 7; rest > 0; rest >>= 7) {
+                lengthBytes++;
+            }
+            byte[] out = new byte[2 + lengthBytes + data.length];
             out[0] = (byte) MidiConstants.META;
             out[1] = (byte) metaType;
-            out[2] = (byte) data.length;
-            System.arraycopy(data, 0, out, 3, data.length);
+            for (int i = 0; i < lengthBytes; i++) {
+                int group = (data.length >> (7 * (lengthBytes - 1 - i))) & 0x7F;
+                out[2 + i] = (byte) (i < lengthBytes - 1 ? group | 0x80 : group);
+            }
+            System.arraycopy(data, 0, out, 2 + lengthBytes, data.length);
             return out;
         }
         byte[] out = new byte[1 + data.length];

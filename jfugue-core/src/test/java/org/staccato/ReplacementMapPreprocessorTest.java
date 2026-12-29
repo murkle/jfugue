@@ -19,6 +19,7 @@
 
 package org.staccato;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
@@ -50,6 +51,13 @@ public class ReplacementMapPreprocessorTest {
         preprocessor.setIterations(3);
         
         assertTrue(preprocessor.preprocess("<A> A <B>", (StaccatoParserContext)null).equals("<B> 1 2 1 A <A> 2 1 2"));
+    }
+
+    @Test
+    public void testNoReplacementMap() {
+        ReplacementMapPreprocessor preprocessor = ReplacementMapPreprocessor.getInstance();
+        preprocessor.setReplacementMap(null);
+        assertEquals("sa C5q", preprocessor.preprocess("<sa> C5q", (StaccatoParserContext)null));
     }
 
 }

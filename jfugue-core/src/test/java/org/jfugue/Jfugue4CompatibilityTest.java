@@ -197,4 +197,25 @@ public class Jfugue4CompatibilityTest {
 		// Quarter (120 ticks) + Half (240 ticks) = 360 ticks
 		assertEquals(360L, lastNoteOff);
 	}
+
+	@Test
+	public void testMusicOnSeveralLines() {
+		assertEquals(GoldenFormat.render("V0 C5q D5q V1 E4h"),
+				GoldenFormat.render("V0 C5q\n\tD5q\r\nV1 E4h\n"));
+	}
+
+	@Test
+	public void testDefaultsEndWithTheMusic() {
+		String before = GoldenFormat.render("C D7 Emaj");
+		String changed = GoldenFormat.render(":DEFAULT(octave=6,bass_octave=4,duration=0.5,attack=90,decay=10) C D7 Emaj");
+		assertTrue(changed, changed.contains("S 0 144 72 90"));
+		assertEquals(before, GoldenFormat.render("C D7 Emaj"));
+		assertParseThrows(":DEFAULT(octave=6) [200]");
+		assertEquals(before, GoldenFormat.render("C D7 Emaj"));
+	}
+
+	@Test
+	public void testUnknownReplacementIsLeftOut() {
+		assertEquals(GoldenFormat.render("C5q"), GoldenFormat.render("<sa> C5q"));
+	}
 }

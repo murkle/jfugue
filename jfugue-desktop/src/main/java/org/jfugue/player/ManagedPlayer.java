@@ -55,7 +55,7 @@ public class ManagedPlayer implements EndOfTrackListener
 	}
 	
 	public void removeManagedPlayerListener(ManagedPlayerListener listener) {
-	    playerListeners.add(listener);
+	    playerListeners.remove(listener);
 	}
 	
 	public List<ManagedPlayerListener> getManagedPlayerListeners() {
@@ -68,8 +68,11 @@ public class ManagedPlayer implements EndOfTrackListener
 	 * @param sequence
 	 */
 	public void start(Sequence sequence) throws InvalidMidiDataException, MidiUnavailableException {
+		if (common == null) {
+			throw new MidiUnavailableException("No MIDI sequencer is available");
+		}
+		common.connectSequencerToSynthesizer();
 		common.openSequencer();
-//		common.connectSequencerToSynthesizer(); // TODO - TEST connectSequencerToSynthesizer in ManagedPlayer // 2016-03-07 THIS IS CAUSING A PROBLEM WITH DOUBLE-HIT NOTES!!!
 		common.addEndOfTrackListener(this);
 		common.getSequencer().setSequence(sequence);
 		fireOnStarted(sequence);
@@ -103,12 +106,14 @@ public class ManagedPlayer implements EndOfTrackListener
     }
     
     public void finish() {
+    	common.removeEndOfTrackListener(this); // or it would also be told when another player finishes
     	common.close();
     	this.finished = true;
     	fireOnFinished();
     }
     
     public void reset() {
+        common.removeEndOfTrackListener(this);
         common.close();
         this.started = false;
         this.paused = false;

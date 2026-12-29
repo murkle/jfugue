@@ -1,0 +1,160 @@
+# Golden corpus for JFugue 4 music strings.
+# One music string per line. Lines starting with '#' and blank lines are ignored.
+# The expected MIDI output for every line is recorded in golden.txt by running the
+# ORIGINAL javax.sound.midi based JFugue (see GoldenRecorder in src/test).
+#
+# --- Single notes and short tunes with an instrument ---
+I[0] [60]/1.0
+I[0] [60]/0.5
+I[40] [72]/0.25
+I[0] [69]/2.0
+I[0] [60]/1
+I[0] [61]/0.3333333333333333
+I[0] [127]/0.1
+I[0] [0]/4.0
+I[24] C D E F G A B
+I[0] C5q D5q E5q F5q G5h
+I[73] T160 C5i D5i E5i F5i G5q A5q B5h C6w
+#
+# --- Typical PlaySound materials ---
+C D E F G A B
+I[Piano] C5q D5q E5q F5q G5h
+T160 I[Flute] C5i D5i E5i F5i G5q A5q B5h C6w
+V0 I[Piano] C4q E4q G4q C5q V1 I[Violin] E5h G5h
+V9 [BASS_DRUM]q [ACOUSTIC_SNARE]q [BASS_DRUM]q [ACOUSTIC_SNARE]q
+C5q+E5q+G5q Rq Cmajw
+T[Allegro] I[Trumpet] G5q G5q G5q Eb5h.
+T60 C D E F
+T200 C D E F
+Cmaj Fmaj Gmaj Cmaj
+X[Volume]=40 C5q X[Volume]=127 C5q
+K[Gmaj] F G A
+L0 C5h L1 E5q E5q
+C5q @0 E5q
+C5q- C5-q
+| C D | E F |
+#
+# --- Tokens from MusicStringParser.verifyTokenParsing ---
+C
+C3
+Cb3
+B#3
+C#3q
+C3i
+C3qh
+C5minw
+Cmaj
+Cdom9
+Cmin11
+Cdom7<5
+Cminmaj7
+Cdom7<5<9
+Cwhqistxo
+C10
+V0
+V15 C
+I0
+I[13]
+I[Acoustic_Grand]
+IFlute
+Cmaj7W
+C#5Q
+eb3Q.
+[Cowbell]O
+P50
+A
+A+B+C
+A_B_C
+RW
+[105]X
+[105]Xa20+[98]X+[78]X
+AW+[18]X+[cabasa]Q+Dmin
+A/0.25
+[70]o
+$UKELE=72 IUKELE C
+$Volume=43 X[Volume]=10
+X[PORTAMENTO_TIME]=777
+XVolume=ON
+[Ukele]q
+$number1=1 $quarter=0.25 C4/[quarter] C4q [Number1]/[Quarter]
+Cb4qa45
+Gb4qd67
+F#4qa55d77
+B4qa[Volume]d[Number1]
+L8 C
+$number1=1 L[Number1] C
+@100002 C
+Cq-
+C5q-
+C5q.-
+C5qh-
+C-q
+C5-q
+C5-q.
+C5-qh
+C-q-
+C--
+&100,50
+&512
+$number110=110 &[number110],50 &[number110],[number110]
+$number1010=1010 &[number1010]
++100
+$number110=110 +[number110]
+*100,20
+$number110=110 *[number110],50 *[number110],[number110]
+C7maj
+C7maj^
+C7maj^^
+C7maj^^^
+C7maj^E
+C7maj^G
+C7maj^E7
+C7maj^G7
+[60]maj^
+[60]maj^^
+[60]maj^^^
+[60]maj^E
+[60]maj^[67]
+Bb6min13^^^^^^
+Cq*
+Ci*5:4
+Cs.*7:8
+Chx.*10:11
+KC#maj C D E F
+KAbmin A B C
+Cn
+Cn6
+D3
+C##3
+#
+# --- Edge cases / invalid input ---
+Ca200
+C5qa0d0
+[200]
+ZZZ
+T0 C
+V16 C
+I[999] C
+#
+# --- Upstream bug fixes (see DEVIATIONS.md) ---
+Rq+C5q
+Rq_C5q
+C5h-+E5q
+C0q C1q B0q
+C6q+E
+[60]q+C
+Cmajq+E
+C5qa100+E5
+X[BANK_SELECT]=5
+Ci*5:4 Ci*3:2 Ci* Ci
+A+B+C
+Ca100
+C+Eh
+KGmaj [5]q [65]q Fq Fnq
+T60 Cq
+T120 Cq
+T240 Cq
+T14 Cq
++100
+V3 +100
+C Rw

@@ -19,6 +19,7 @@
 
 package org.staccato;
 
+import java.util.Collections;
 import java.util.Map;
 
 public class ReplacementMapPreprocessor implements Preprocessor 
@@ -34,7 +35,7 @@ public class ReplacementMapPreprocessor implements Preprocessor
 		return instance;
 	}
 
-	private Map<String, String> map;
+	private Map<String, String> map = Collections.<String, String>emptyMap();
 	private boolean requiresAngleBrackets = true;
 	private boolean caseSensitive = true;
 	private int iterations = 1;
@@ -63,7 +64,7 @@ public class ReplacementMapPreprocessor implements Preprocessor
 	}
 
 	public ReplacementMapPreprocessor setReplacementMap(Map<String, String> map) {
-		this.map = map;
+		this.map = map == null ? Collections.<String, String>emptyMap() : map;
 		return this;
 	}
 	

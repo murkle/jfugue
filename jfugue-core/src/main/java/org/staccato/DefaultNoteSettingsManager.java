@@ -21,6 +21,22 @@ public class DefaultNoteSettingsManager {
 	private boolean adjustNotesByKeySignature = DEFAULT_ADJUST_NOTES_BY_KEY_SIGNATURE;
 	
 	private DefaultNoteSettingsManager() { }
+
+	/** Remembers all settings, to be put back with {@link #restore}. */
+	DefaultNoteSettingsManager copy() {
+		DefaultNoteSettingsManager copy = new DefaultNoteSettingsManager();
+		copy.restore(this);
+		return copy;
+	}
+
+	void restore(DefaultNoteSettingsManager other) {
+		this.defaultOctave = other.defaultOctave;
+		this.defaultBassOctave = other.defaultBassOctave;
+		this.defaultDuration = other.defaultDuration;
+		this.defaultOnVelocity = other.defaultOnVelocity;
+		this.defaultOffVelocity = other.defaultOffVelocity;
+		this.adjustNotesByKeySignature = other.adjustNotesByKeySignature;
+	}
 	
 	public void setDefaultOctave(byte octave) {
 		assert (octave >= Note.MIN_OCTAVE) && (octave <= Note.MAX_OCTAVE);

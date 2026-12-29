@@ -63,6 +63,7 @@ public class StaccatoParser extends Parser {
 		preprocessors = new ArrayList<Preprocessor>();
         preprocessors.add(ReplacementMapPreprocessor.getInstance());
         preprocessors.add(InstructionPreprocessor.getInstance());
+		preprocessors.add(AccompanimentPreprocessor.getInstance());
 		preprocessors.add(UppercasePreprocessor.getInstance());
 		preprocessors.add(CollectedNotesPreprocessor.getInstance());
 		preprocessors.add(ParenSpacesPreprocessor.getInstance());
@@ -108,6 +109,8 @@ public class StaccatoParser extends Parser {
 	}
 	
 	public String preprocess(String s) {
+		// Music may be written on several lines
+		s = s.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ');
 		for (Preprocessor pre : preprocessors) {
 			s = pre.preprocess(s, context);
 		}
@@ -118,7 +121,21 @@ public class StaccatoParser extends Parser {
         return StaccatoUtil.split(preprocess(s), ' ');
     }
 	
+	/**
+	 * Parses music. What it sets with :DEFAULT(...) is valid for this music only; use
+	 * {@link DefaultNoteSettingsManager} to change the settings of all music.
+	 */
 	public void parse(String s) {
+		DefaultNoteSettingsManager settings = DefaultNoteSettingsManager.getInstance();
+		DefaultNoteSettingsManager before = settings.copy();
+		try {
+			parseTokens(s);
+		} finally {
+			settings.restore(before);
+		}
+	}
+
+	private void parseTokens(String s) {
 		fireBeforeParsingStarts();
 
 		for (String substring : preprocessAndSplit(s)) {
