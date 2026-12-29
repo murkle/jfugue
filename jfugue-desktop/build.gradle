@@ -1,0 +1,14 @@
+description = 'Desktop JVM JFugue 5 module (javax.sound.midi, MusicXML, file I/O, Swing tools)'
+
+dependencies {
+    api project(':jfugue-core')
+    implementation 'com.io7m.xom:xom:1.2.10'
+}
+
+tasks.named('processResources', Copy).configure {
+    exclude '**/*.jar'
+}
+
+tasks.named('processTestResources', Copy).configure {
+    exclude '**/*.jar'
+}

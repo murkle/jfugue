@@ -1,39 +1,27 @@
-# JFugue 5.0.9
+# JFugue 5.0.9 (Core / Desktop Split)
 
-* this is a Mavenized version of JFugue (http://www.jfugue.org/)
+JFugue (http://www.jfugue.org/) split into two Gradle modules so the core music parser, theory model, and MIDI sequence builder work cleanly on web/GWT targets as well as desktop JVMs:
 
-## Maven
+- `jfugue-core`: Pure-Java portable core (`org.jfugue.midi`, `org.jfugue.parser`, `org.jfugue.pattern`, `org.jfugue.provider`, `org.jfugue.rhythm`, `org.jfugue.theory`, `org.staccato`), free of `javax.sound.midi`, `java.io`, `java.util.regex`, `java.util.concurrent`, and `java.util.logging`. Includes GWT module descriptors (`org/jfugue/JFugue.gwt.xml` and `org/staccato/Staccato.gwt.xml`) and source JAR artifacts (`withSourcesJar()`).
+- `jfugue-desktop`: Desktop JVM module depending on `jfugue-core`, containing `javax.sound.midi` playback/devices (`Player`, `ManagedPlayer`, `JavaxMidiConverter`, `JavaxMidiTools`, `MidiFileManager`, `MidiParser`), file I/O helpers (`PatternIO`, `StaccatoDictionaryIO`), realtime/temporal players, tools, and MusicXML/LilyPond integrations.
 
-### Step 1. Add the JitPack repository to your *pom.xml* file
+## Building
 
-	<repositories>
-		<repository>
-			<id>jitpack.io</id>
-			<url>https://jitpack.io</url>
-		</repository>
-	</repositories>
+```bash
+./gradlew build
+./gradlew :jfugue-core:check
+```
 
-### Step 2. Add the JFugue dependency
+## Gradle Usage
 
-	<dependency>
-		<groupId>com.github.JensPiegsa</groupId>
-		<artifactId>jfugue</artifactId>
-		<version>5.0.9</version>
-	</dependency>
+Add `jfugue-core` (plus its sources artifact for GWT) or `jfugue-desktop` via JitPack, composite `includeBuild`, or local Maven publication (`./gradlew publishToMavenLocal`):
 
-## Gradle
+```groovy
+dependencies {
+    // Portable core (web/GWT & shared libraries)
+    implementation 'org.jfugue:jfugue-core:5.0.9'
 
-### Step 1. Add JitPack in your root *build.gradle* at the end of repositories
-
-	allprojects {
-		repositories {
-			...
-			maven { url 'https://jitpack.io' }
-		}
-	}
-
-### Step 2. Add the JFugue dependency
-
-	dependencies {
-		implementation 'com.github.JensPiegsa:jfugue:5.0.9'
-	}
+    // Full desktop JVM API (includes javax.sound.midi Player, file I/O, MusicXML)
+    implementation 'org.jfugue:jfugue-desktop:5.0.9'
+}
+```
