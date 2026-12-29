@@ -165,12 +165,12 @@ public class NoteSubparserTest extends JFugueTestHelper
     
     @Test
     public void testSimpleChord2() {
-        assertTrue(compare("AMIN/1.5", CHORD_PARSED, new Chord(new Note(57).setDuration(1.5d), Chord.getIntervals("MIN"))));
+        assertTrue(compare("AMIN/1.5", CHORD_PARSED, new Chord(new Note(45).setDuration(1.5d), Chord.getIntervals("MIN"))));
     }
 
     @Test
     public void testDefaultChordOctave() {
-        assertTrue(compare("Cmaj", CHORD_PARSED, new Chord(new Note(48), Chord.getIntervals("MAJ"))));
+        assertTrue(compare("Cmaj", CHORD_PARSED, new Chord(new Note(36), Chord.getIntervals("MAJ"))));
     }
 
     @Test 

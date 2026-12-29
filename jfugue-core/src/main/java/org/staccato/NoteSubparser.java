@@ -133,7 +133,7 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
 	    }
         computeNoteValue(noteContext, parserContext);
 
-        index = parseChordInversion(s, startChordInversion, noteContext); 
+        index = parseChordInversion(s, startChordInversion, noteContext, parserContext); 
         index = parseDuration(s, index, noteContext, parserContext);
         index = parseVelocity(s, index, noteContext);
         index = parseConnector(s, index, noteContext); 
@@ -204,6 +204,9 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
 
     private int parseBracketedNote(String s, int index, NoteContext context) {
         int indexOfEndBracket = s.indexOf(']', index);
+        if (indexOfEndBracket == -1) {
+            throw new ParserException("Missing closing bracket in note", s);
+        }
         String stringInBrackets = s.substring(index+1,indexOfEndBracket);
         context.noteValueAsString = stringInBrackets;
         context.isNumericNote = true;
@@ -218,7 +221,16 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
     	  numCharsInNumber++;
     	}
     	String numericNoteString = s.substring(index, index+numCharsInNumber); 
-    	context.noteNumber =  Byte.parseByte(numericNoteString);
+    	int val;
+    	try {
+    	    val = Integer.parseInt(numericNoteString);
+    	} catch (NumberFormatException e) {
+    	    throw new ParserException(StaccatoMessages.CALCULATED_NOTE_OUT_OF_RANGE, numericNoteString);
+    	}
+    	if (val < 0 || val > 127) {
+    	    throw new ParserException(StaccatoMessages.CALCULATED_NOTE_OUT_OF_RANGE, numericNoteString);
+    	}
+    	context.noteNumber = (byte)val;
         context.isNumericNote = true;
 
         return index+numCharsInNumber;
@@ -247,11 +259,12 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
             possibleOctave2 = s.charAt(index+1);
         }
 
-        byte definiteOctaveLength = 0;
-        if ((possibleOctave1 >= '0') && (possibleOctave1 <= '9'))  {
-            definiteOctaveLength = 1;
-            if (possibleOctave2 == '0') {
-                definiteOctaveLength = 2;
+        int definiteOctaveLength = 0;
+        if ((possibleOctave1 >= '0') && (possibleOctave1 <= '9')) {
+            while ((index + definiteOctaveLength < s.length())
+                    && (s.charAt(index + definiteOctaveLength) >= '0')
+                    && (s.charAt(index + definiteOctaveLength) <= '9')) {
+                definiteOctaveLength++;
             }
 //            if ((possibleOctave1 == '-') && (definiteOctaveLength == 1)) {
 //                // That '-' isn't representing a -1 octave, it's probably representing the end of a tie! 
@@ -343,7 +356,7 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
     }
 
     /** Returns the index with which to start parsing the next part of the string, once this method is done with its part */
-    private int parseChordInversion(String s, int index, NoteContext context) {
+    private int parseChordInversion(String s, int index, NoteContext context, StaccatoParserContext parserContext) {
         if (!context.isChord) {
             return index;
         }
@@ -380,7 +393,15 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
                 // For '[', we're checking for a note number after the inversion marker
                 case '[':
                     int indexEndBracket = s.indexOf(']', index);
-                    context.inversionBassNote = Note.getToneString(Byte.parseByte(s.substring(index + 1, indexEndBracket - 1)));
+                    if (indexEndBracket == -1) {
+                        throw new ParserException("Missing closing bracket in chord inversion", s);
+                    }
+                    String bassToken = s.substring(index + 1, indexEndBracket);
+                    int bassMidi = StaccatoUtil.resolveInt(parserContext, bassToken, s);
+                    if (bassMidi < 0 || bassMidi > 127) {
+                        throw new ParserException(StaccatoMessages.CALCULATED_NOTE_OUT_OF_RANGE, bassToken);
+                    }
+                    context.inversionBassNote = Note.getToneString((byte)bassMidi);
                     index = indexEndBracket + 1;
                     break;
                 default:
@@ -435,7 +456,7 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
         if (!noteContext.isNumericNote)
         {
             int intNoteNumber = ((noteContext.octaveNumber) * 12) + noteContext.noteNumber + noteContext.internalInterval;
-            if ( intNoteNumber > 127) {
+            if (intNoteNumber < 0 || intNoteNumber > 127) {
                 throw new ParserException(StaccatoMessages.CALCULATED_NOTE_OUT_OF_RANGE, Integer.toString(intNoteNumber));
             }
             noteContext.noteNumber = (byte)intNoteNumber;
@@ -446,7 +467,7 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
     private int parseDuration(String s, int index, NoteContext noteContext, StaccatoParserContext parserContext) {
         if (index < s.length()) {
             switch (s.charAt(index)) {
-                case '/' : index = parseNumericDuration(s, index, noteContext); break;
+                case '/' : index = parseNumericDuration(s, index, noteContext, parserContext); break;
                 case 'W' :    
                 case 'H' :
                 case 'Q' :
@@ -469,24 +490,45 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
     }
     
     /** Returns the index with which to start parsing the next part of the string, once this method is done with its part */
-    private int parseNumericDuration(String s, int index, NoteContext context) {
+    private int parseNumericDuration(String s, int index, NoteContext context, StaccatoParserContext parserContext) {
     	// The duration has come in as a number, like 0.25 for a quarter note.
         // Advance pointer past the initial slash (/)
         index++;
 
         // If first character before the numeric value is a dash, we're ending a tie
-        if (s.charAt(index) == '-') {
+        if ((index < s.length()) && (s.charAt(index) == '-')) {
         	context.isEndOfTie = true;
         	index++;
         }
         
     	context.isDurationExplicitlySet = true;
 
-    	// Get the duration value
-        int endingIndex = seekToEndOfDecimal(s,index);
-        String durationNumberString = s.substring(index, endingIndex);
-       	context.decimalDuration += Double.parseDouble(durationNumberString);
-        index = endingIndex;
+    	// Get the duration value (either literal decimal or bracketed symbol)
+        if ((index < s.length()) && (s.charAt(index) == '[')) {
+            int closeBracket = s.indexOf(']', index);
+            if (closeBracket == -1) {
+                throw new ParserException("Missing closing bracket in duration", s);
+            }
+            String durationToken = s.substring(index + 1, closeBracket);
+            double resolvedDuration = StaccatoUtil.resolveDouble(parserContext, durationToken, s);
+            if (resolvedDuration < 0.0) {
+                throw new ParserException("Negative note duration: " + resolvedDuration, s);
+            }
+            context.decimalDuration += resolvedDuration;
+            index = closeBracket + 1;
+        } else {
+            int endingIndex = seekToEndOfDecimal(s, index);
+            String durationNumberString = s.substring(index, endingIndex);
+            if (durationNumberString.length() == 0) {
+                throw new ParserException("Missing numeric duration", s);
+            }
+            try {
+                context.decimalDuration += Double.parseDouble(durationNumberString);
+            } catch (NumberFormatException e) {
+                throw new ParserException("Invalid numeric duration: " + durationNumberString, s);
+            }
+            index = endingIndex;
+        }
         
         // If the character after all of the value parsing is a dash, we're starting a tie
         if ((index < s.length()) && (s.charAt(index) == '-')) {
@@ -633,8 +675,25 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
             int endPoint = startPoint;
 
             char velocityChar = s.charAt(index);
-            int lengthOfByte = 0;
             if ((velocityChar == '+') || (velocityChar == '_') || (velocityChar == ' ')) break;
+
+            if ((startPoint < s.length()) && (s.charAt(startPoint) == '[')) {
+                int closeBracket = s.indexOf(']', startPoint);
+                if (closeBracket == -1) {
+                    throw new ParserException("Missing closing bracket in velocity", s);
+                }
+                endPoint = closeBracket + 1;
+                String velocityString = s.substring(startPoint, endPoint);
+                switch (velocityChar) {
+                    case 'A' : context.noteOnVelocityValueAsString = velocityString; context.hasNoteOnVelocity = true; break;
+                    case 'D' : context.noteOffVelocityValueAsString = velocityString; context.hasNoteOffVelocity = true; break;
+                    default  : throw new ParserException(StaccatoMessages.VELOCITY_CHARACTER_NOT_RECOGNIZED, velocityString);
+                }
+                index = endPoint;
+                continue;
+            }
+
+            int lengthOfByte = 0;
             boolean byteDone = false;
             while (!byteDone && (index + lengthOfByte+1 < s.length())) {
                 char possibleByteChar = s.charAt(index + lengthOfByte+1);
@@ -650,19 +709,22 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
             	return endPoint;
             }
             
-            byte velocityNumber = Byte.parseByte(s.substring(startPoint,endPoint));
-            
-            // Or maybe a bracketed string was passed in, instead of a byte
-            String velocityString = null;
-            if ((index+1 < s.length()) && (s.charAt(index+1) == '[')) {
-                endPoint = s.indexOf(']',startPoint)+1;
-                velocityString = s.substring(startPoint,endPoint);
+            String velStr = s.substring(startPoint, endPoint);
+            int velocityInt;
+            try {
+                velocityInt = Integer.parseInt(velStr);
+            } catch (NumberFormatException e) {
+                throw new ParserException("Velocity out of range: " + velStr, s);
             }
+            if (velocityInt < 0 || velocityInt > Byte.MAX_VALUE) {
+                throw new ParserException("Velocity out of range: " + velocityInt, s);
+            }
+            byte velocityNumber = (byte)velocityInt;
 
             switch (velocityChar) {
-                case 'A' : if (velocityString == null) { context.noteOnVelocity = velocityNumber; } else { context.noteOnVelocityValueAsString = velocityString; } context.hasNoteOnVelocity = true; break;
-                case 'D' : if (velocityString == null) { context.noteOffVelocity = velocityNumber; } else { context.noteOffVelocityValueAsString = velocityString; } context.hasNoteOffVelocity = true; break;
-                default  : throw new ParserException(StaccatoMessages.VELOCITY_CHARACTER_NOT_RECOGNIZED, s.substring(startPoint,endPoint));
+                case 'A' : context.noteOnVelocity = velocityNumber; context.hasNoteOnVelocity = true; break;
+                case 'D' : context.noteOffVelocity = velocityNumber; context.hasNoteOffVelocity = true; break;
+                default  : throw new ParserException(StaccatoMessages.VELOCITY_CHARACTER_NOT_RECOGNIZED, velStr);
             }
             index = endPoint;
         }
@@ -760,21 +822,27 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
          * @return Note 
          */
         public Note createNote(StaccatoParserContext parserContext) {
-        	try {
-	        	if (noteValueAsString != null) {
-	        		noteNumber = (Byte)parserContext.getDictionary().get(noteValueAsString);
-	        	}
-        	} catch (NullPointerException e) {
-        		throw new RuntimeException("JFugue NoteSubparser: Could not find '"+noteValueAsString+"' in dictionary.");
-        	}
+            if (noteValueAsString != null) {
+                int resolvedNote = StaccatoUtil.resolveInt(
+                        parserContext,
+                        noteValueAsString,
+                        originalString != null ? originalString : noteValueAsString);
+                if (resolvedNote < 0 || resolvedNote > 127) {
+                    throw new ParserException(StaccatoMessages.CALCULATED_NOTE_OUT_OF_RANGE, noteValueAsString);
+                }
+                noteNumber = (byte)resolvedNote;
+            }
 
-        	try {
-	        	if (durationValueAsString != null) {
-	        		decimalDuration = (Byte)parserContext.getDictionary().get(durationValueAsString);
-	        	}
-	    	} catch (NullPointerException e) {
-	    		throw new RuntimeException("JFugue NoteSubparser: Could not find '"+durationValueAsString+"' in dictionary.");
-	    	}
+            if (durationValueAsString != null) {
+                double resolvedDuration = StaccatoUtil.resolveDouble(
+                        parserContext,
+                        durationValueAsString,
+                        originalString != null ? originalString : durationValueAsString);
+                if (resolvedDuration < 0.0) {
+                    throw new ParserException("Negative note duration: " + resolvedDuration, durationValueAsString);
+                }
+                decimalDuration = resolvedDuration;
+            }
 
         	Note note = new Note(noteNumber);
         	note.setOctaveExplicitlySet(isOctaveExplicitlySet);
@@ -786,14 +854,28 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
 
             if (hasNoteOnVelocity) {
 	            if (noteOnVelocityValueAsString != null) {
-	            	noteOnVelocity = (Byte)parserContext.getDictionary().get(noteOnVelocityValueAsString);
+	                int resolvedOn = StaccatoUtil.resolveInt(
+	                        parserContext,
+	                        noteOnVelocityValueAsString,
+	                        originalString != null ? originalString : noteOnVelocityValueAsString);
+	                if (resolvedOn < 0 || resolvedOn > Byte.MAX_VALUE) {
+	                    throw new ParserException("Note-on velocity out of range: " + resolvedOn, noteOnVelocityValueAsString);
+	                }
+	                noteOnVelocity = (byte)resolvedOn;
 	            }
 	            note.setOnVelocity(noteOnVelocity);
             }
             
             if (hasNoteOffVelocity) {
 	            if (noteOffVelocityValueAsString != null) {
-	            	noteOffVelocity = (Byte)parserContext.getDictionary().get(noteOffVelocityValueAsString);
+	                int resolvedOff = StaccatoUtil.resolveInt(
+	                        parserContext,
+	                        noteOffVelocityValueAsString,
+	                        originalString != null ? originalString : noteOffVelocityValueAsString);
+	                if (resolvedOff < 0 || resolvedOff > Byte.MAX_VALUE) {
+	                    throw new ParserException("Note-off velocity out of range: " + resolvedOff, noteOffVelocityValueAsString);
+	                }
+	                noteOffVelocity = (byte)resolvedOff;
 	            }
 	            note.setOffVelocity(noteOffVelocity);
             }
@@ -812,13 +894,6 @@ public class NoteSubparser implements Subparser, NoteProvider, ChordProvider {
          * @return Note 
          */
         public Chord createChord(StaccatoParserContext parserContext) {
-        	if (noteValueAsString != null) {
-        		noteNumber = (Byte)parserContext.getDictionary().get(noteValueAsString);
-        	}
-        	if (durationValueAsString != null) {
-        		decimalDuration = (Byte)parserContext.getDictionary().get(durationValueAsString);
-        	}
-
         	Note rootNote = createNote(parserContext);
         	if (isChord) {
         		Chord chord = new Chord(rootNote, intervals);

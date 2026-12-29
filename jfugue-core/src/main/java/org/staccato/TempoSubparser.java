@@ -58,17 +58,14 @@ public class TempoSubparser implements Subparser
 	public int parse(String music, StaccatoParserContext context) {
 		if (matches(music)) {
 			int posNextSpace = StaccatoUtil.findNextOrEnd(music, ' ', 0);
-			int tempo = -1;
-			if (posNextSpace > 1) {
-				String tempoId = music.substring(1, posNextSpace);
-				if (StaccatoUtil.isDigits(tempoId)) {
-					tempo = Integer.parseInt(tempoId);
-				} else {
-					if (tempoId.charAt(0) == '[') {
-						tempoId = tempoId.substring(1, tempoId.length()-1);
-					}
-					tempo = (Integer)context.getDictionary().get(tempoId);
-				}
+			String token = music.substring(0, posNextSpace);
+			if (posNextSpace <= 1) {
+				throw new org.jfugue.parser.ParserException("Missing tempo value", token);
+			}
+			String tempoId = music.substring(1, posNextSpace);
+			int tempo = StaccatoUtil.resolveInt(context, tempoId, token);
+			if (tempo <= 0) {
+				throw new org.jfugue.parser.ParserException("Tempo must be positive: " + tempo, token);
 			}
 			context.getParser().fireTempoChanged(tempo);
 			return posNextSpace + 1;

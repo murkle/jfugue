@@ -184,8 +184,8 @@ public class ChordTest
         Chord.chordMap.put("POW", new Intervals("1 5"));
         Chord chord = new Chord("Cpow");
         Note[] notes = chord.getNotes();
-        assertTrue(notes[0].getValue() == 48);
-        assertTrue(notes[1].getValue() == 55);
+        assertTrue(notes[0].getValue() == 36);
+        assertTrue(notes[1].getValue() == 43);
     }
     
     @Test

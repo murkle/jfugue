@@ -324,5 +324,140 @@ public class StaccatoUtil
         }
         return out;
     }
-}
 
+    public static boolean isSignedDigits(String s) {
+        if (s == null || s.length() == 0) {
+            return false;
+        }
+        int start = 0;
+        char first = s.charAt(0);
+        if (first == '-' || first == '+') {
+            start = 1;
+        }
+        if (start >= s.length()) {
+            return false;
+        }
+        for (int i = start; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static boolean isSignedDecimal(String s) {
+        if (s == null || s.length() == 0) {
+            return false;
+        }
+        int start = 0;
+        char first = s.charAt(0);
+        if (first == '-' || first == '+') {
+            start = 1;
+        }
+        if (start >= s.length()) {
+            return false;
+        }
+        boolean seenDot = false;
+        boolean seenDigit = false;
+        for (int i = start; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '0' && c <= '9') {
+                seenDigit = true;
+            } else if (c == '.' && !seenDot) {
+                seenDot = true;
+            } else {
+                return false;
+            }
+        }
+        return seenDigit;
+    }
+
+    public static Object resolveDictionaryObject(StaccatoParserContext context, String key) {
+        if (context == null || key == null) {
+            return null;
+        }
+        String trimmed = key.trim();
+        if (trimmed.length() >= 2 && trimmed.charAt(0) == '[' && trimmed.charAt(trimmed.length() - 1) == ']') {
+            trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+        java.util.Map<String, Object> dict = context.getDictionary();
+        Object val = dict.get(trimmed);
+        if (val == null) {
+            val = dict.get(trimmed.toUpperCase());
+        }
+        if (val == null) {
+            for (java.util.Map.Entry<String, Object> entry : dict.entrySet()) {
+                if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(trimmed)) {
+                    val = entry.getValue();
+                    break;
+                }
+            }
+        }
+        return val;
+    }
+
+    public static int resolveInt(StaccatoParserContext context, String token, String errantToken) {
+        return resolveInt(context, token, errantToken, 0);
+    }
+
+    private static int resolveInt(StaccatoParserContext context, String token, String errantToken, int depth) {
+        if (token == null) {
+            throw new org.jfugue.parser.ParserException("Missing integer value", errantToken);
+        }
+        String s = token.trim();
+        if (s.length() >= 2 && s.charAt(0) == '[' && s.charAt(s.length() - 1) == ']') {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        if (isSignedDigits(s)) {
+            try {
+                return Integer.parseInt(s);
+            } catch (NumberFormatException e) {
+                throw new org.jfugue.parser.ParserException("Integer value out of range: " + s, errantToken);
+            }
+        }
+        if (depth >= 4) {
+            throw new org.jfugue.parser.ParserException("Circular dictionary reference: " + s, errantToken);
+        }
+        Object dictVal = resolveDictionaryObject(context, s);
+        if (dictVal instanceof Number) {
+            return ((Number) dictVal).intValue();
+        }
+        if (dictVal instanceof String) {
+            return resolveInt(context, (String) dictVal, errantToken, depth + 1);
+        }
+        throw new org.jfugue.parser.ParserException("Unknown symbol or invalid integer: " + s, errantToken);
+    }
+
+    public static double resolveDouble(StaccatoParserContext context, String token, String errantToken) {
+        return resolveDouble(context, token, errantToken, 0);
+    }
+
+    private static double resolveDouble(StaccatoParserContext context, String token, String errantToken, int depth) {
+        if (token == null) {
+            throw new org.jfugue.parser.ParserException("Missing numeric value", errantToken);
+        }
+        String s = token.trim();
+        if (s.length() >= 2 && s.charAt(0) == '[' && s.charAt(s.length() - 1) == ']') {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        if (isSignedDecimal(s)) {
+            try {
+                return Double.parseDouble(s);
+            } catch (NumberFormatException e) {
+                throw new org.jfugue.parser.ParserException("Numeric value out of range: " + s, errantToken);
+            }
+        }
+        if (depth >= 4) {
+            throw new org.jfugue.parser.ParserException("Circular dictionary reference: " + s, errantToken);
+        }
+        Object dictVal = resolveDictionaryObject(context, s);
+        if (dictVal instanceof Number) {
+            return ((Number) dictVal).doubleValue();
+        }
+        if (dictVal instanceof String) {
+            return resolveDouble(context, (String) dictVal, errantToken, depth + 1);
+        }
+        throw new org.jfugue.parser.ParserException("Unknown symbol or invalid decimal: " + s, errantToken);
+    }
+}

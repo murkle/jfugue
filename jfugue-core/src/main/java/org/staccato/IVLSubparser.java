@@ -19,7 +19,9 @@
 
 package org.staccato;
 
+import org.jfugue.midi.MidiDefaults;
 import org.jfugue.midi.MidiDictionary;
+import org.jfugue.parser.ParserException;
 import org.jfugue.pattern.Token.TokenType;
 
 /**
@@ -71,21 +73,23 @@ public class IVLSubparser implements Subparser
 			byte value = -1;
 			if (posNextSpace > 1) {
 				value = getValue(music.substring(0, posNextSpace), context);
-//				String instrumentId = music.substring(1, posNextSpace);
-//				if (instrumentId.matches("\\d+")) {
-//					value = Byte.parseByte(instrumentId);
-//				} else {
-//					if (instrumentId.charAt(0) == '[') {
-//						instrumentId = instrumentId.substring(1, instrumentId.length()-1);
-//					}
-//					value = (Byte)context.getDictionary().get(instrumentId);
-//				}
 			}
-			switch (music.charAt(0)) {
-				case INSTRUMENT: context.getParser().fireInstrumentParsed(value); break;
-				case LAYER : context.getParser().fireLayerChanged(value); break;
-				case VOICE : context.getParser().fireTrackChanged(value); break;
-				default : break;
+			char type = music.charAt(0);
+			if (type == INSTRUMENT) {
+				if (value < 0 || value > 127) {
+					throw new ParserException("Instrument value out of range (0..127)", music.substring(0, posNextSpace));
+				}
+				context.getParser().fireInstrumentParsed(value);
+			} else if (type == LAYER) {
+				if (value < 0 || value >= MidiDefaults.LAYERS) {
+					throw new ParserException("Layer value out of range (0..15)", music.substring(0, posNextSpace));
+				}
+				context.getParser().fireLayerChanged(value);
+			} else if (type == VOICE) {
+				if (value < 0 || value >= MidiDefaults.TRACKS) {
+					throw new ParserException("Voice value out of range (0..15)", music.substring(0, posNextSpace));
+				}
+				context.getParser().fireTrackChanged(value);
 			}
 			return posNextSpace + 1;
 		}
@@ -95,14 +99,38 @@ public class IVLSubparser implements Subparser
 	/** Given a string like "V0" or "I[Piano]", this method will return the value of the token */
 	public byte getValue(String ivl, StaccatoParserContext context) {
 		String instrumentId = ivl.substring(1, ivl.length());
-		if (StaccatoUtil.isDigits(instrumentId)) {
-			return Byte.parseByte(instrumentId);
-		} else {
-			if (instrumentId.charAt(0) == '[') {
-				instrumentId = instrumentId.substring(1, instrumentId.length()-1);
-			}
-			return (Byte)context.getDictionary().get(instrumentId);
+		if (instrumentId.length() >= 2 && instrumentId.charAt(0) == '[' && instrumentId.charAt(instrumentId.length() - 1) == ']') {
+			instrumentId = instrumentId.substring(1, instrumentId.length() - 1);
 		}
+		int intVal;
+		if (StaccatoUtil.isDigits(instrumentId)) {
+			try {
+				intVal = Integer.parseInt(instrumentId);
+			} catch (NumberFormatException e) {
+				throw new ParserException("IVL value out of range", ivl);
+			}
+		} else {
+			Object lookup = (context == null) ? null : context.getDictionary().get(instrumentId);
+			if (lookup == null) {
+				lookup = MidiDictionary.INSTRUMENT_STRING_TO_BYTE.get(instrumentId);
+			}
+			if (lookup == null) {
+				throw new ParserException("Unknown IVL dictionary key", ivl);
+			}
+			if (lookup instanceof Number) {
+				intVal = ((Number) lookup).intValue();
+			} else {
+				try {
+					intVal = Integer.parseInt(lookup.toString().trim());
+				} catch (NumberFormatException e) {
+					throw new ParserException("Invalid numeric IVL dictionary value", ivl);
+				}
+			}
+		}
+		if (intVal < 0 || intVal > 127) {
+			throw new ParserException("IVL value out of range", ivl);
+		}
+		return (byte) intVal;
 	}
 	
     public static void populateContext(StaccatoParserContext context) {

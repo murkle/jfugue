@@ -72,9 +72,21 @@ public class MidiParserListener implements ParserListener
     	this.eventManager.setTempo(tempoBPM);
     }
 
+    private static final byte[] MAJOR_SHARPS_FLATS = { 0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5 };
+    private static final byte[] MINOR_SHARPS_FLATS = { -3, 4, -1, -6, 1, -4, 3, -2, -7, 0, -5, 2 };
+
     @Override
     public void onKeySignatureParsed(byte key, byte scale) {
-        this.eventManager.addMetaMessage(MidiConstants.META_KEY_SIGNATURE, new byte[] { key, scale }); 
+        byte sf = key;
+        byte mi = scale;
+        if (scale == 1 && key >= 0 && key < MAJOR_SHARPS_FLATS.length) {
+            sf = MAJOR_SHARPS_FLATS[key];
+            mi = 0;
+        } else if (scale == -1 && key >= 0 && key < MINOR_SHARPS_FLATS.length) {
+            sf = MINOR_SHARPS_FLATS[key];
+            mi = 1;
+        }
+        this.eventManager.addMetaMessage(MidiConstants.META_KEY_SIGNATURE, new byte[] { sf, mi }); 
     }
 
     @Override

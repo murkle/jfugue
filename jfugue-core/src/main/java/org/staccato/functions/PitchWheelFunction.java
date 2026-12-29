@@ -42,16 +42,29 @@ public class PitchWheelFunction implements SubparserFunction
 		return NAMES;
 	}
 
-	@Override
-	public void apply(String parameters, StaccatoParserContext context) {
+	public static void applyPitchWheel(String parameters, StaccatoParserContext context, String errantToken) {
 		String[] params = StaccatoUtil.split(parameters, ',');
 		if (params.length == 2) {
-			context.getParser().firePitchWheelParsed(Byte.parseByte(params[0].trim()), Byte.parseByte(params[1].trim()));	
-		} 
-		else if (params.length == 1) {
-			int pitch = Integer.parseInt(params[0]);
+			int lsb = StaccatoUtil.resolveInt(context, params[0], errantToken);
+			int msb = StaccatoUtil.resolveInt(context, params[1], errantToken);
+			if (lsb < 0 || lsb > Byte.MAX_VALUE || msb < 0 || msb > Byte.MAX_VALUE) {
+				throw new org.jfugue.parser.ParserException("Pitch wheel byte out of range: " + lsb + "," + msb, errantToken);
+			}
+			context.getParser().firePitchWheelParsed((byte) lsb, (byte) msb);
+		} else if (params.length == 1) {
+			int pitch = StaccatoUtil.resolveInt(context, params[0], errantToken);
+			if (pitch < 0 || pitch > 16383) {
+				throw new org.jfugue.parser.ParserException("Pitch wheel value out of range: " + pitch, errantToken);
+			}
 			context.getParser().firePitchWheelParsed(MidiTools.getLSB(pitch), MidiTools.getMSB(pitch));
+		} else {
+			throw new org.jfugue.parser.ParserException("Invalid pitch wheel parameters", errantToken);
 		}
+	}
+
+	@Override
+	public void apply(String parameters, StaccatoParserContext context) {
+		applyPitchWheel(parameters, context, parameters);
 	}
 	
 	public static String[] NAMES = { "PW", "PITCHWHEEL", "PB", "PITCHBEND" };

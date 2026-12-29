@@ -307,7 +307,29 @@ public class MidiDictionary {
 		put("HELICOPTER", (byte)125);
 		put("APPLAUSE", (byte)126);
 		put("GUNSHOT", (byte)127);
-		
+
+		// JFugue 4 and standard General MIDI instrument aliases
+		put("ACOUSTIC_GRAND", (byte)0);
+		put("ACOUSTIC_GRAND_PIANO", (byte)0);
+		put("BRIGHT_ACOUSTIC_PIANO", (byte)1);
+		put("ELECTRIC_GRAND_PIANO", (byte)2);
+		put("HONKY_TONK", (byte)3);
+		put("HONKY_TONK_PIANO", (byte)3);
+		put("ELECTRIC_PIANO_1", (byte)4);
+		put("HARPISCHORD", (byte)6);
+		put("CLAVI", (byte)7);
+		put("ACCORDION", (byte)21);
+		put("TANGO_ACCORDION", (byte)23);
+		put("NYLON_STRING_GUITAR", (byte)24);
+		put("ACOUSTIC_GUITAR", (byte)24);
+		put("ORCHESTRAL_HARP", (byte)46);
+		put("HARP", (byte)46);
+		put("SYNTH_VOICES", (byte)54);
+		put("BRASS", (byte)61);
+		put("SHAKUHACHI", (byte)77);
+		put("LEAD_1_SQUARE", (byte)80);
+		put("LEAD_2_SAWTOOTH", (byte)81);
+		put("TAIKO", (byte)116);
 	}};
 
 	public static Map<Integer, String> TEMPO_INT_TO_STRING = new HashMap<Integer, String>() {{

@@ -20,16 +20,15 @@
 package org.jfugue.theory;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 import org.jfugue.pattern.Pattern;
 import org.jfugue.pattern.PatternProducer;
 import org.jfugue.provider.ChordProviderFactory;
+import org.staccato.StaccatoUtil;
 
 public class Chord implements PatternProducer
 {
@@ -38,25 +37,7 @@ public class Chord implements PatternProducer
 
     static {
         // @formatter:off
-	    chordMap = new TreeMap<String, Intervals>(new Comparator<String>() {
-			@Override
-			public int compare(String s1, String s2) {
-				int result = compareLength(s1, s2);
-				if (result == 0) { result = s1.compareTo(s2); }
-				return result;
-			}
-			
-			/** Compare two strings and the bigger of the two is deemed to come first in order */
-			private int compareLength(String s1, String s2) {
-				if (s1.length() < s2.length()) {
-					return 1;
-				} else if (s1.length() > s2.length()) {
-					return -1;
-				} else {
-					return 0;
-				}
-			}
-	    });
+	    chordMap = new LinkedHashMap<String, Intervals>();
 		
 		// Major Chords
 		chordMap.put("MAJ",    new Intervals("1 3 5"));
@@ -74,6 +55,7 @@ public class Chord implements PatternProducer
 		chordMap.put("MIN7",    new Intervals("1 b3 5 b7"));
 		chordMap.put("MIN9",    new Intervals("1 b3 5 b7 9"));
 		chordMap.put("MIN11",   new Intervals("1 b3 5 b7 9 11"));
+		chordMap.put("MIN13",   new Intervals("1 b3 5 b7 9 13"));
 		chordMap.put("MIN7%11", new Intervals("1 b3 5 b7 11"));
 		chordMap.put("MINADD9", new Intervals("1 b3 5 9"));
 		chordMap.put("MIN6%9",  new Intervals("1 b3 5 6"));
@@ -82,6 +64,14 @@ public class Chord implements PatternProducer
 
 		// Dominant Chords
 		chordMap.put("DOM7",      new Intervals("1 3 5 b7"));
+		chordMap.put("DOM7<5",    new Intervals("1 3 b5 b7"));
+		chordMap.put("DOM7>5",    new Intervals("1 3 #5 b7"));
+		chordMap.put("DOM7<9",    new Intervals("1 3 5 b7 b9"));
+		chordMap.put("DOM7>9",    new Intervals("1 3 5 b7 #9"));
+		chordMap.put("DOM7<5<9",  new Intervals("1 3 b5 b7 b9"));
+		chordMap.put("DOM7<5>9",  new Intervals("1 3 b5 b7 #9"));
+		chordMap.put("DOM7>5<9",  new Intervals("1 3 #5 b7 b9"));
+		chordMap.put("DOM7>5>9",  new Intervals("1 3 #5 b7 #9"));
 		chordMap.put("DOM7%6",    new Intervals("1 3 5 6 b7"));
 		chordMap.put("DOM7%11",   new Intervals("1 3 5 b7 11"));
 		chordMap.put("DOM7SUS",   new Intervals("1 4 5 b7"));
@@ -113,7 +103,7 @@ public class Chord implements PatternProducer
 	}
 	
 	public static String[] getChordNames() {
-		return chordMap.keySet().toArray(new String[0]);
+		return StaccatoUtil.sortStringsByLengthDesc(chordMap.keySet());
 	}
 	
 	public static void addChord(String name, String intervalPattern) {
@@ -133,9 +123,9 @@ public class Chord implements PatternProducer
 	}
 	
     public static String getChordType(Intervals intervals) {
-        for (Map.Entry<String, Intervals> entry : chordMap.entrySet()) {
-            if (intervals.equals(entry.getValue())) {
-                return entry.getKey();
+        for (String key : getChordNames()) {
+            if (intervals.equals(chordMap.get(key))) {
+                return key;
             }
         }
         return null;
@@ -161,7 +151,7 @@ public class Chord implements PatternProducer
      */
     public static boolean isValidChord(String candidateChordMusicString) {
     	String musicString = candidateChordMusicString.toUpperCase();
-    	for (String chordName : chordMap.keySet()) {
+    	for (String chordName : getChordNames()) {
     		if (musicString.contains(chordName)) {
     			int index = musicString.indexOf(chordName);
     			String possibleNote = musicString.substring(0, index);
@@ -380,7 +370,12 @@ public class Chord implements PatternProducer
 		// Cmaj should return C E G, but Cmaj^^ should return G C E
 		Note[] retVal2 = new Note[retVal.length];
 		for (int i=0; i < retVal.length; i++) {
-		    retVal2[i] = retVal[(i + getInversion()) % retVal.length];		    
+		    retVal2[i] = retVal[(i + getInversion()) % retVal.length];
+		    if (i == 0) {
+		        retVal2[i].setFirstNote(this.rootNote.isFirstNote()).setHarmonicNote(this.rootNote.isHarmonicNote()).setMelodicNote(this.rootNote.isMelodicNote());
+		    } else {
+		        retVal2[i].setFirstNote(false).setHarmonicNote(true).setMelodicNote(false);
+		    }
 		}
 		
 		return retVal2;

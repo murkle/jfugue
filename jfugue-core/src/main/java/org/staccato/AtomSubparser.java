@@ -58,8 +58,32 @@ public class AtomSubparser implements Subparser
 	public int parse(String music, StaccatoParserContext context) {
 		if (matches(music)) {
 			int posNextSpace = StaccatoUtil.findNextOrEnd(music, ' ', 0);
-			music = music.substring(1, posNextSpace); // Remove the initial character
-			String[] quarks = StaccatoUtil.split(music, ',');
+			String fullToken = music.substring(0, posNextSpace);
+			String body = music.substring(1, posNextSpace); // Remove the initial character
+			if (body.length() == 0) {
+				throw new org.jfugue.parser.ParserException("Empty atom or pitch wheel token", fullToken);
+			}
+			String[] quarks = StaccatoUtil.split(body, ',');
+			boolean isAtom = false;
+			for (String quark : quarks) {
+				if (quark.length() > 0) {
+					char ch = Character.toUpperCase(quark.charAt(0));
+					if (ch == 'V' || ch == 'L' || ch == 'I' || (ch >= 'A' && ch <= 'G') || ch == 'R') {
+						isAtom = true;
+						break;
+					}
+				}
+			}
+			if (!isAtom && quarks.length == 1 && body.charAt(0) == '[') {
+				int endBracket = body.indexOf(']');
+				if (endBracket > 0 && endBracket < body.length() - 1) {
+					isAtom = true;
+				}
+			}
+			if (!isAtom) {
+				org.staccato.functions.PitchWheelFunction.applyPitchWheel(body, context, fullToken);
+				return posNextSpace + 1;
+			}
 			for (String quark : quarks) {
 				if (IVLSubparser.getInstance().matches(quark)) {
 					IVLSubparser.getInstance().parse(quark, context);

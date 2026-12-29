@@ -48,6 +48,7 @@ public class StaccatoParser extends Parser {
         NoteSubparser.populateContext(context);
         TempoSubparser.populateContext(context);
         IVLSubparser.populateContext(context);
+        ControllerFunction.populateContext(context);
 		
         FunctionManager funMan = FunctionManager.getInstance();
         funMan.addPreprocessorFunction(DefaultPreprocessorFunction.getInstance());
@@ -79,6 +80,7 @@ public class StaccatoParser extends Parser {
 		subparsers.add(BeatTimeSubparser.getInstance());
 		subparsers.add(LyricMarkerSubparser.getInstance());
 		subparsers.add(FunctionSubparser.getInstance());
+		subparsers.add(LegacyV4Subparser.getInstance());
 	}
 	
 	public StaccatoParserContext getContext() {

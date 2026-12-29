@@ -75,7 +75,7 @@ public class DefaultNoteSettingsManager {
 	}
 	
 	public static final byte DEFAULT_DEFAULT_OCTAVE = 5;
-	public static final byte DEFAULT_DEFAULT_BASS_OCTAVE = 4; // Updated in JFugue5; in previous versions, bass was Octave 3
+	public static final byte DEFAULT_DEFAULT_BASS_OCTAVE = 3; // Reverted to Octave 3 for JFugue 4.0 compatibility
 	public static final double DEFAULT_DEFAULT_DURATION = 0.25d;
 	public static final byte DEFAULT_DEFAULT_ON_VELOCITY = MidiDefaults.MIDI_DEFAULT_ON_VELOCITY;
 	public static final byte DEFAULT_DEFAULT_OFF_VELOCITY = MidiDefaults.MIDI_DEFAULT_OFF_VELOCITY;

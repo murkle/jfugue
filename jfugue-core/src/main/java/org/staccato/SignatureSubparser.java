@@ -54,7 +54,14 @@ public class SignatureSubparser implements Subparser, KeyProvider
 	}
 
 	public boolean matchesKeySignature(String music) {
-		return (music.length() >= KEY_SIGNATURE.length()) && (music.substring(0, KEY_SIGNATURE.length()).equals(KEY_SIGNATURE));
+		if (music == null || music.length() == 0) {
+			return false;
+		}
+		if ((music.length() >= KEY_SIGNATURE.length()) && (music.substring(0, KEY_SIGNATURE.length()).equals(KEY_SIGNATURE))) {
+			return true;
+		}
+		char first = music.charAt(0);
+		return first == 'K' || first == 'k';
 	}
 	
 	public boolean matchesTimeSignature(String music) {
@@ -72,12 +79,38 @@ public class SignatureSubparser implements Subparser, KeyProvider
         
         return TokenType.UNKNOWN_TOKEN;
     }
+
+    private static boolean isAllFlats(String s) {
+        if (s.length() == 0) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != 'b' && c != 'B') {
+                return false;
+            }
+        }
+        return true;
+    }
     
     @Override
 	public int parse(String music, StaccatoParserContext context) {
 		if (matchesKeySignature(music)) {
 			int posNextSpace = StaccatoUtil.findNextOrEnd(music, ' ', 0);
-			Key key = createKey(music.substring(KEY_SIGNATURE.length(), posNextSpace));
+			String fullToken = music.substring(0, posNextSpace);
+			boolean hasKeyPrefix = (music.length() >= KEY_SIGNATURE.length()) && (music.substring(0, KEY_SIGNATURE.length()).equals(KEY_SIGNATURE));
+			int prefixLen = hasKeyPrefix ? KEY_SIGNATURE.length() : 1;
+			String keyStr = music.substring(prefixLen, posNextSpace);
+			if (keyStr.length() == 0 || keyStr.charAt(0) == '[') {
+				throw new ParserException("Invalid key signature", fullToken);
+			}
+			if (!hasKeyPrefix && (keyStr.charAt(0) == '#' || isAllFlats(keyStr))) {
+				keyStr = "K" + keyStr;
+			}
+			Key key = createKey(keyStr);
+			if (key == null || key.getRoot() == null || key.getScale() == null) {
+				throw new ParserException("Invalid key signature", fullToken);
+			}
 			context.setKey(key);
 			context.getParser().fireKeySignatureParsed(key.getRoot().getPositionInOctave(), key.getScale().getMajorOrMinorIndicator());
 			return posNextSpace + 1;
@@ -139,21 +172,40 @@ public class SignatureSubparser implements Subparser, KeyProvider
 	@Override
 	public byte convertAccidentalCountToKeyRootPositionInOctave(int accidentalCount, byte scale) {
 		if (scale == Scale.MAJOR_INDICATOR) {
-			return new Note(MAJOR_KEY_SIGNATURES[KEYSIG_MIDPOINT - accidentalCount]).getPositionInOctave();
+			return new Note(MAJOR_KEY_SIGNATURES[KEYSIG_MIDPOINT + accidentalCount]).getPositionInOctave();
 		} else {
-			return new Note(MINOR_KEY_SIGNATURES[KEYSIG_MIDPOINT - accidentalCount]).getPositionInOctave();
+			return new Note(MINOR_KEY_SIGNATURES[KEYSIG_MIDPOINT + accidentalCount]).getPositionInOctave();
 		}
 	}
 	
 	@Override
 	public byte convertKeyToByte(Key key) {
+		String[] table = (key.getScale() == Scale.MAJOR) ? MAJOR_KEY_SIGNATURES : MINOR_KEY_SIGNATURES;
+		String original = key.getRoot().getOriginalString();
+		if (original != null) {
+			StringBuilder base = new StringBuilder();
+			for (int i = 0; i < original.length(); i++) {
+				char c = original.charAt(i);
+				if (c < '0' || c > '9') {
+					base.append(c);
+				}
+			}
+			String baseStr = base.toString();
+			if (baseStr.length() > 0) {
+				for (byte b = -KEYSIG_MIDPOINT; b < KEYSIG_MIDPOINT + 1; b++) {
+					if (baseStr.equalsIgnoreCase(table[KEYSIG_MIDPOINT + b])) {
+						return b;
+					}
+				}
+			}
+		}
 		String noteName = Note.getDispositionedToneStringWithoutOctave(key.getScale().getDisposition(), key.getRoot().getValue());
 		if (noteName == null) {
 			return 0;
 		}
 		for (byte b = -KEYSIG_MIDPOINT; b < KEYSIG_MIDPOINT+1; b++) {
-			if (Note.isSameNote(noteName, (key.getScale() == Scale.MAJOR) ? MAJOR_KEY_SIGNATURES[KEYSIG_MIDPOINT + b] : MINOR_KEY_SIGNATURES[KEYSIG_MIDPOINT + b])) {
-				return (byte)(b * key.getScale().getDisposition());
+			if (Note.isSameNote(noteName, table[KEYSIG_MIDPOINT + b])) {
+				return b;
 			}
 		}
 		return 0;
