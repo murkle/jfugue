@@ -33,10 +33,12 @@ public class SynthesizerManager {
 		return instance;
 	}
 	
+	private final Synthesizer defaultSynth;
 	private Synthesizer synth;
 
 	private SynthesizerManager() throws MidiUnavailableException {
-		this.synth = getDefaultSynthesizer();
+		this.defaultSynth = getDefaultSynthesizer();
+		this.synth = this.defaultSynth;
 	}
 	
 	public Synthesizer getDefaultSynthesizer() throws MidiUnavailableException {
@@ -49,6 +51,11 @@ public class SynthesizerManager {
 	
 	public Synthesizer getSynthesizer() {
 		return this.synth;
+	}
+
+	/** Returns false once {@link #setSynthesizer(Synthesizer)} has chosen a synthesizer other than Java's own. */
+	public boolean isDefaultSynthesizer() {
+		return this.synth == this.defaultSynth;
 	}
 
 }
