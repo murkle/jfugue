@@ -63,6 +63,7 @@ public class StaccatoParser extends Parser {
 		preprocessors = new ArrayList<Preprocessor>();
         preprocessors.add(ReplacementMapPreprocessor.getInstance());
         preprocessors.add(InstructionPreprocessor.getInstance());
+		preprocessors.add(AccompanimentPreprocessor.getInstance());
 		preprocessors.add(UppercasePreprocessor.getInstance());
 		preprocessors.add(CollectedNotesPreprocessor.getInstance());
 		preprocessors.add(ParenSpacesPreprocessor.getInstance());
